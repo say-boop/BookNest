@@ -12,7 +12,7 @@ REST API для ведения личного списка книг. Позво�
 - **Сортировка**: По дате добавления и по рейтингу.
 - **Статистика**: Количество книг по каждому статусу.
 - **Кеширование**: Эндпоинт статистики (`/books/stats`) кешируется в Redis (TTL 120 секунд). Кеш автоматически инвалидируется при добавлении, изменении или удалении книг.
-- **Фоновые задачи**: Настроен Celery + RabbitMQ. Раз в сутки фоновый воркер проверяет кники со статусом `want_to_read`, которые висят больше 30 дней, и отправляет напоминание в лог.
+- **Фоновые задачи**: Настроен Celery + RabbitMQ. Раз в сутки фоновый воркер проверяет книги со статусом `want_to_read`, которые висят больше 30 дней, и отправляет напоминание в лог.
 - **Импорт и экспорт**: Возможность загрузить список книг из CSV/Excel (`POST /books/import`) и выгрузить свою библиотеку в CSV (`GET /books/export`).
 
 ## 🛠 Стек
@@ -48,12 +48,29 @@ cd BookNest
 Создай файл .env в корне проекта (на основе .env.example) и заполни его:
 
 ```env
+# PostgreSQL
 POSTGRES_USER=name_user
-POSTGRES_PASSWORD=your_secure_password
+POSTGRES_PASSWORD=your_secret_password
 POSTGRES_DB=name_db
-POSTGRES_PORT=your_port
-SECRET_KEY=your_super_secret_jwt_key
-ALGORITHM=HS256
+POSTGRES_HOST=host
+POSTGRES_PORT=port
+
+# Redis
+REDIS_HOST=host
+REDIS_PORT=port
+REDIS_PASSWORD=your_secret_password
+REDIS_DB=name_db
+
+# RabbitMQ
+RABBITMQ_DEFAULT_USER=name_user
+RABBITMQ_DEFAULT_PASSWORD=your_secret_password
+RABBITMQ_HOST=host
+RABBITMQ_PORT=port
+
+# JWT
+SECRET_KEY=secret_key
+ALGORITHM=algorithm
+ACCESS_TOKEN_EXPIRE_MINUTES=time_token
 ```
 
 (Секретный ключ можно сгенерировать командой `python -c "import secrets; print(secrets.token_urlsafe(32))"`).
@@ -61,14 +78,14 @@ ALGORITHM=HS256
 ### 3. Запустить приложение
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 (При первом запуске Docker скачает образы, соберет приложение, автоматически применит миграции базы данных и поднимет Redis).
 
 ### 4. Открыть документацию
 
-Перейти по адресу: [клик](http://localhost:8000/docs)
+Перейти по адресу: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 
 ## 📡 API Endpoints
@@ -98,7 +115,7 @@ docker-compose up --build
 
 ## Параметры `GET /books`
 
-| Параметрд      | Тип      | Допустимые значения               | Описание |
+| Параметр       | Тип      | Допустимые значения               | Описание |
 |----------------|----------|-----------------------------------|----------|
 | `status`       | string   | `want_to_read`, `reading`, `read` | Фильтр по статусу |
 | `search`       | string   | любая строка                      | Поиск по названию и автору |
